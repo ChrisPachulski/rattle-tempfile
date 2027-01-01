@@ -1,0 +1,2 @@
+-- The goals that src/lib.rs leaves are all in reach of Rattle's own tactic.
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic

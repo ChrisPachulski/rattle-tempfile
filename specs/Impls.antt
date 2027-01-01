@@ -1,0 +1,7 @@
+from Prim.Native.Nat use ℕ
+from Rattle.rattle_tempfile.types use TempDir
+from std.List use List
+
+-- The path that a `TempDir` stands for when it is passed as one.
+abbrev pub impl-AsRef-Path-for-TempDir-text : TempDir → List ℕ
+impl-AsRef-Path-for-TempDir-text dir = dir.path.bytes

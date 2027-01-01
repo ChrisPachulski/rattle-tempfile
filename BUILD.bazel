@@ -1,0 +1,14 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "rattle_tempfile",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+# bazel test //:rattle_tempfile_test
+rattle_test(
+    name = "rattle_tempfile_test",
+    crate = ":rattle_tempfile",
+    proved = False,
+)

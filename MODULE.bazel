@@ -1,0 +1,12 @@
+module(
+    name = "rattle_tempfile",
+    version = "0.1.0",
+)
+
+# Rattle itself: the rattle/ folder inside a checkout of https://github.com/anthropics/rattle.
+# Change the path to where yours is.
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../rattle/rattle",
+)

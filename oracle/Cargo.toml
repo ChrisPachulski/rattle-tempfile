@@ -1,0 +1,11 @@
+[package]
+name = "oracle_tempfile"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# The real crates, at the versions that this library was compared with.
+[dependencies]
+rattle_tempfile = { path = ".." }
+tempfile = "=3.27.0"
