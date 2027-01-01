@@ -19,18 +19,18 @@ It is for x86-64 Linux, like [Rattle](https://github.com/anthropics/rattle) itse
 
 ```python
 bazel_dep(name = "rattle_tempfile")
-local_path_override(
+git_override(
     module_name = "rattle_tempfile",
-    path = "../rattle-tempfile",
+    remote = "https://github.com/ChrisPachulski/rattle-tempfile.git",
+    branch = "main",  # or pin it: commit = "..."
 )
 ```
 
 and in `BUILD.bazel`, `"@rattle_tempfile//:rattle_tempfile"` among the `deps`. Bazel reads overrides only
 from the module that you build, so yours needs one for `rattle` too, as in this repository's `MODULE.bazel`.
-The paths are local ones: change the one of `rattle` to your checkout of it, and replace the others
-with the published URL of each repository (`git_override`).
+Change the path of `rattle` to your checkout of it.
 
-With cargo: `rattle_tempfile = { path = "../rattle-tempfile" }`.
+With cargo: `rattle_tempfile = { git = "https://github.com/ChrisPachulski/rattle-tempfile" }`.
 
 ## How it works
 
