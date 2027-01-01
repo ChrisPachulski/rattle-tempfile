@@ -5,3 +5,4 @@ user.bazelrc
 .DS_Store
 /Cargo.lock
 /bench/Cargo.lock
+/bench/original/Cargo.lock

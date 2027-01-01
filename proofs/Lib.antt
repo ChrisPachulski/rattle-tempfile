@@ -1,2 +1,21 @@
--- The goals that src/lib.rs leaves are all in reach of Rattle's own tactic.
-pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+-- The goals that src/ leaves.
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero, ℕ
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.std.specs.System.Linux use ends_at_first_zero
+from std.Bool use false
+from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
+from std.Path use refl, ◌≡◌
+
+pub past_byte : (byte : ℕ) (rest : List ℕ) → ¬ (byte ≡ 0)
+    → ends_at_first_zero (byte ∷ rest) ≡ ends_at_first_zero rest
+past_byte zero _ not_zero = absurd (not_zero refl)
+past_byte (suc _) _ _ = refl
+
+pub zero_inside : (rest : List ℕ) → ends_at_first_zero (0 ∷ (rest ++ [ 0 ])) ≡ false
+zero_inside [] = refl
+zero_inside (_ ∷ _) = refl
+
+pub ruleset default_tactic = (with_elements, append-nil, append_assoc, past_byte, zero_inside)

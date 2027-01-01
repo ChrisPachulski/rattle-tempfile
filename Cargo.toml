@@ -3,6 +3,6 @@ name = "rattle_tempfile"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "Temporary directories: a replacement for the basic part of tempfile"
+description = "Temporary files and directories: a replacement for tempfile"
 readme = "README.md"
 publish = false

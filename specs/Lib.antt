@@ -1,0 +1,77 @@
+-- What the names and paths of temporary files are. Text is the list of its bytes.
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌%◌
+from native.Bool use eqb, ltb
+from native.List use get_or, length
+from std.Bool use Bool, cond, false, ◌||◌
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use ◌≢◌, ◌⊎◌
+from std.Path use ◌≡◌
+from RattleDenotation.Platform use Exchange
+from RattleGenerated.Prelude use Err, None, Ok, Option, Result, Some
+from RattleIntegers.Integer use pos, ◌<ℤ◌
+from Rattle.std.specs.System.Linux use IsCall, is_string, request
+
+pub mod Lemmas
+
+-- `A` to `Z`, `a` to `z`, `0` to `9`, for the numbers below 62.
+abbrev pub letter : ℕ → ℕ
+letter n = cond (ltb n 26) (65 + n) (cond (ltb n 52) (71 + n) (n - 4))
+
+-- What one random byte gives. The last eight bytes give none, or else `A` to `H` would be likelier.
+abbrev pub letter_of : ℕ → List ℕ
+letter_of byte = cond (ltb byte 248) [ letter (byte % 62) ] []
+
+abbrev pub letters : (random : List ℕ) → List ℕ
+letters [] = []
+letters (byte ∷ rest) = letter_of byte ++ letters rest
+
+abbrev pub starts_with_slash : List ℕ → Bool
+starts_with_slash text = eqb (get_or text 0 0) 47
+
+abbrev pub ends_with_slash : List ℕ → Bool
+ends_with_slash text = eqb (get_or text (length text - 1) 0) 47
+
+-- What goes between a folder and a name: nothing after a slash or an empty path, and else a slash.
+abbrev pub separator : (folder : List ℕ) → List ℕ
+separator folder = cond (eqb (length folder) 0 || ends_with_slash folder) [] [ 47 ]
+
+-- As `Path::join` has it: a name that starts with a slash stands alone.
+abbrev pub join : (folder name : List ℕ) → List ℕ
+join folder name = cond (starts_with_slash name) name (folder ++ separator folder ++ name)
+
+-- ---- The system calls. 0xffffff9c is `AT_FDCWD`, for a path that starts at the current folder.
+
+abbrev pub given_or : (usual : ℕ) → Option ℕ → ℕ
+given_or usual (Some mode) = mode
+given_or usual None = usual
+
+-- `O_RDWR`, `O_CREAT`, `O_EXCL`, `O_NOCTTY` and `O_CLOEXEC`, and maybe `O_APPEND`. With `O_CREAT` and
+-- `O_EXCL`, Linux fails if the path is there, even as a link. 0x180 is 0600: only the owner can open it.
+abbrev pub IsNewFile : (path : List ℕ) (mode : Option ℕ) (appends : Bool) → Exchange → Type 0
+IsNewFile path mode appends =
+    IsCall (request "openat" [ 0xffff_ff9c, cond appends 0x8_05c2 0x8_01c2, given_or 0x180 mode ] [ path ++ [ 0 ] ])
+
+-- 0x1ff is 0777, of which the umask takes some.
+abbrev pub IsNewFolder : (path : List ℕ) (mode : Option ℕ) → Exchange → Type 0
+IsNewFolder path mode = IsCall (request "mkdir" [ given_or 0x1ff mode ] [ path ++ [ 0 ] ])
+
+-- The last number is `RENAME_NOREPLACE`.
+abbrev pub IsRenameToNew : (from_path to_path : List ℕ) → Exchange → Type 0
+IsRenameToNew from_path to_path =
+    IsCall (request "renameat2" [ 0xffff_ff9c, 0xffff_ff9c, 1 ] [ from_path ++ [ 0 ], to_path ++ [ 0 ] ])
+
+-- Linux takes no path with a zero in it, and none of more than 4095 bytes.
+abbrev pub IsRefused : (path : List ℕ) → Type 0
+IsRefused path = is_string (path ++ [ 0 ]) ≡ false
+
+-- A descriptor that is returned came from such a call. After an error, Linux refused such a call, or the
+-- path was refused before it.
+abbrev pub Opened : {E : Type 0} → (path : List ℕ) → (Exchange → Type 0) → Result ℕ E → Type 0
+Opened _ Is (Ok descriptor) = (call : Exchange) × Is call × (call.result ≡ pos descriptor)
+Opened path Is (Err _) = IsRefused path ⊎ ((call : Exchange) × Is call × (call.result <ℤ pos 0))
+
+-- If it returns `Ok`, such a call was made, and Linux said that it worked. Otherwise it is as above.
+abbrev pub Done : {A E : Type 0} → (Refused : Type 0) → (Exchange → Type 0) → Result A E → Type 0
+Done _ Is (Ok _) = (call : Exchange) × Is call × (call.result ≡ pos 0)
+Done Refused Is (Err _) = Refused ⊎ ((call : Exchange) × Is call × (call.result ≢ pos 0))

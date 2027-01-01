@@ -1,0 +1,18 @@
+-- Facts about the specs, which other crates may import as `Rattle.rattle_tempfile.specs.Lemmas`.
+
+from Prim.Native.Nat use ℕ, suc, zero, ◌+◌
+from Rattle.rattle_tempfile.specs use letters
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Path use refl, ◌≡◌
+
+abbrev pub from_to : (first count : ℕ) → List ℕ
+from_to _ zero = []
+from_to first (suc count) = first ∷ from_to (first + 1) count
+
+-- `A` to `Z`, `a` to `z` and `0` to `9`.
+abbrev pub alphabet : List ℕ
+alphabet = from_to 65 26 ++ from_to 97 26 ++ from_to 48 10
+
+-- Of the 256 values of a random byte, each letter gets four, so none is likelier than another.
+pub each_letter_gets_four : letters (from_to 0 256) ≡ alphabet ++ alphabet ++ alphabet ++ alphabet
+each_letter_gets_four = refl

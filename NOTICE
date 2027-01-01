@@ -1,10 +1,11 @@
 rattle_tempfile
 
-This library was written to replace a part of tempfile. Its names, signatures, error messages and behaviour
-follow it, and short declarations are the same. Its licence is kept here.
+This library replaces tempfile on Linux. Its names, signatures, error messages and behaviour follow that
+crate. `src/dir.rs`, `src/env.rs`, `src/error.rs`, `src/file.rs` and `src/spooled.rs` are adapted from it, and
+`oracle/tests/upstream_*.rs` are its tests, with the crate's name changed. Its licence is kept here.
 
 -------------------------------------------------------------------------------
-tempfile 3.27.0 (MIT OR Apache-2.0; used under MIT)
+tempfile 3.27.0, https://github.com/Stebalien/tempfile (MIT OR Apache-2.0; used under MIT)
 
 Copyright (c) 2015 Steven Allen
 

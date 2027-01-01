@@ -1,0 +1,13 @@
+[package]
+name = "bench_tempfile"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+rattle_tempfile = { path = ".." }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

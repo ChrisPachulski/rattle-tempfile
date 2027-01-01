@@ -1,0 +1,24 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.rattle_tempfile.crate.given use name-add_letters-given, sys-terminated-given
+from Rattle.rattle_tempfile.specs use letters
+from Rattle.std.specs.System.Linux use ends_at_first_zero
+from Prim.Native.Nat use ◌-◌
+from native.List use length, take
+from std.List use [], ◌++◌, ◌∷◌
+from std.Path use ◌≡◌
+
+-- What is still to come adds the same letters to the name so far as all of `random` to the first one.
+abbrev pub name-add_letters {𝓁} : name-add_letters-given {𝓁, _}
+name-add_letters = record {
+  loop-byte = λ now.
+    (now.name.old ++ take now.missing (letters now.byte-iterator) ≡ now.args.name.old ++ take now.args.wanted (letters now.args.random.now))
+    × (now.missing - length (letters now.byte-iterator) ≡ now.args.wanted - length (letters now.args.random.now));
+}
+
+-- No zero was seen, so the path has one before its end just if the rest has.
+abbrev pub sys-terminated {𝓁} : sys-terminated-given {𝓁, _}
+sys-terminated = record {
+  loop-byte = λ now. ends_at_first_zero (now.byte-iterator ++ [ 0 ]) ≡ ends_at_first_zero (now.args.path.now ++ [ 0 ]);
+}

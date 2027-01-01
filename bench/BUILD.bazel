@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "bench_tempfile",
+    o3 = True,
+    proved = False,
+    whole_program = True,
+    deps = [
+        "//:rattle_tempfile",
+        "@rattle//library/std",
+    ],
+)

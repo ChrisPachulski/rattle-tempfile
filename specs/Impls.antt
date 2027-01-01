@@ -1,7 +1,16 @@
+-- The path that each type stands for when it is passed as one.
+
 from Prim.Native.Nat use ℕ
-from Rattle.rattle_tempfile.types use TempDir
+from Rattle.core.contracts use ops-Drop-Members
+from Rattle.rattle_tempfile.types use dir-TempDir, file-NamedTempFile, file-TempPath
 from std.List use List
 
--- The path that a `TempDir` stands for when it is passed as one.
-abbrev pub impl-AsRef-Path-for-TempDir-text : TempDir → List ℕ
-impl-AsRef-Path-for-TempDir-text dir = dir.path.bytes
+abbrev pub dir-impl-AsRef-Path-for-TempDir-text : dir-TempDir → List ℕ
+dir-impl-AsRef-Path-for-TempDir-text dir = dir.path.bytes
+
+abbrev pub file-impl-AsRef-Path-for-TempPath-text : file-TempPath → List ℕ
+file-impl-AsRef-Path-for-TempPath-text file = file.path.bytes
+
+abbrev pub file-impl-AsRef-Path-for-NamedTempFile-F-text {𝓁} :
+    (F : Type 0) → ops-Drop-Members {𝓁, 𝓁} F → file-NamedTempFile F → List ℕ
+file-impl-AsRef-Path-for-NamedTempFile-F-text _ _ file = file.path.path.bytes

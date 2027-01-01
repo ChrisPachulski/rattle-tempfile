@@ -1,0 +1,96 @@
+//! The system calls that make a temporary file or folder, or give one its final name. The contracts say
+//! which call each is, in terms of `specs/Lib.antt`. `plain/sys.rs` does the same for cargo, by std.
+
+use std::os::linux;
+
+const CURRENT_FOLDER: u32 = 0xffff_ff9c;
+
+const NAME_TOO_LONG: i32 = 36;
+
+/// Stands for the error of a path with a zero in it.
+pub const HAS_ZERO: i32 = 0;
+
+/// Opens a file that wasn't there, to read and write. The result is its descriptor, or an error's number.
+#[partial]
+#[unconfined]
+pub fn new_file(path: &[u8], mode: Option<u32>, appends: bool) -> Result<u32, i32>
+    ensures { specs.Opened path.now (specs.IsNewFile path.now mode appends) result }
+    panics_only_if { ⊥ }
+{
+    let text = terminated(path)?;
+    let mode = match mode {
+        Some(mode) => mode,
+        None => 0o600,
+    };
+    let answer = if appends {
+        linux::openat(CURRENT_FOLDER, text.as_slice(), 0x8_05c2, mode)
+    } else {
+        linux::openat(CURRENT_FOLDER, text.as_slice(), 0x8_01c2, mode)
+    };
+    if answer < 0 {
+        return Err(number_of(answer));
+    }
+    Ok(answer as u32)
+}
+
+/// Makes a folder that wasn't there.
+#[partial]
+#[unconfined]
+pub fn new_folder(path: &[u8], mode: Option<u32>) -> Result<(), i32>
+    ensures { specs.Done (specs.IsRefused path.now) (specs.IsNewFolder path.now mode) result }
+    panics_only_if { ⊥ }
+{
+    let text = terminated(path)?;
+    let mode = match mode {
+        Some(mode) => mode,
+        None => 0o777,
+    };
+    done(linux::mkdir(text.as_slice(), mode))
+}
+
+/// Renames a file, unless something has the new name.
+#[partial]
+#[unconfined]
+pub fn rename_to_new(from: &[u8], to: &[u8]) -> Result<(), i32>
+    ensures { specs.Done (specs.IsRefused from.now ⊎ specs.IsRefused to.now) (specs.IsRenameToNew from.now to.now) result }
+    panics_only_if { ⊥ }
+{
+    let (from, to) = (terminated(from)?, terminated(to)?);
+    done(linux::renameat2(CURRENT_FOLDER, from.as_slice(), CURRENT_FOLDER, to.as_slice(), 1))
+}
+
+fn done(answer: isize) -> Result<(), i32>
+    ensures { elim result [ Ok _ ↦ answer ≡ pos 0 | Err _ ↦ answer ≢ pos 0 ] }
+    panics_only_if { ⊥ }
+{
+    if answer == 0 { Ok(()) } else { Err(number_of(answer)) }
+}
+
+/// Linux gives minus an error's number.
+#[total]
+fn number_of(answer: isize) -> i32 {
+    if answer < 0 && answer > -4096 { (-answer) as i32 } else { 5 }
+}
+
+/// The path with the zero that Linux wants after it.
+#[total]
+fn terminated(path: &[u8]) -> Result<Vec<u8>, i32>
+    ensures is { (text : List ℕ) → result ≡ Ok text → text ≡ path.now ++ [ 0 ] }
+    ensures refuses { (number : ℤ) → result ≡ Err number → specs.IsRefused path.now }
+    ensures fits { (text : List ℕ) → result ≡ Ok text → is_string text ≡ true }
+{
+    for &byte in path {
+        if byte == 0 {
+            return Err(HAS_ZERO);
+        }
+    }
+    if path.len() >= 4096 {
+        return Err(NAME_TOO_LONG);
+    }
+    let mut text = Vec::with_capacity(path.len() + 1);
+    text.extend_from_slice(path);
+    text.push(0);
+    Ok(text)
+}
+
+ghost { from Rattle.std.specs.System.Linux use is_string };

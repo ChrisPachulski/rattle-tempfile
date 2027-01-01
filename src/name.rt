@@ -1,0 +1,68 @@
+//! Names and paths of temporary files. Each function has a contract, in terms of `specs/Lib.antt`.
+//! `plain/name.rs` is the same code for cargo.
+
+/// The letter or digit with this number.
+#[total]
+fn letter(number: u8) -> u8
+    requires { number < 62 }
+    ensures { result ≡ specs.letter number }
+{
+    if number < 26 {
+        b'A' + number
+    } else if number < 52 {
+        b'a' + (number - 26)
+    } else {
+        b'0' + (number - 52)
+    }
+}
+
+/// Adds the letters that `random` gives, up to `wanted`, and returns how many are still missing.
+#[total]
+pub fn add_letters(name: &mut Vec<u8>, random: &[u8], wanted: usize) -> usize
+    ensures adds { name.new ≡ name.old ++ take wanted (specs.letters random.now) }
+    ensures missing { result ≡ wanted - length (specs.letters random.now) }
+{
+    let mut missing = wanted;
+    for &byte in random {
+        if missing > 0 && byte < 248 {
+            name.push(letter(byte % 62));
+            missing -= 1;
+        }
+    }
+    missing
+}
+
+#[total]
+fn starts_with_slash(text: &[u8]) -> bool
+    ensures { result ≡ specs.starts_with_slash text.now }
+{
+    text.len() > 0 && text[0] == b'/'
+}
+
+#[total]
+fn ends_with_slash(text: &[u8]) -> bool
+    ensures { result ≡ specs.ends_with_slash text.now }
+{
+    text.len() > 0 && text[text.len() - 1] == b'/'
+}
+
+/// The path in `folder` of the file that is named by the other three, as `Path::join` has it.
+#[total]
+pub fn path_in(folder: &[u8], prefix: &[u8], middle: &[u8], suffix: &[u8]) -> Vec<u8>
+    ensures { result ≡ specs.join folder.now (prefix.now ++ middle.now ++ suffix.now) }
+{
+    let mut name = Vec::with_capacity(prefix.len().saturating_add(middle.len()).saturating_add(suffix.len()));
+    name.extend_from_slice(prefix);
+    name.extend_from_slice(middle);
+    name.extend_from_slice(suffix);
+    if starts_with_slash(name.as_slice()) {
+        return name;
+    }
+    let mut path = Vec::with_capacity(folder.len().saturating_add(name.len()).saturating_add(1));
+    path.extend_from_slice(folder);
+    if folder.len() > 0 && !ends_with_slash(folder) {
+        path.push(b'/');
+    }
+    path.extend_from_slice(name.as_slice());
+    path
+}
